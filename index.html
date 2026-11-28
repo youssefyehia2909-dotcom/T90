@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b7a66">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>تحدي ٩٠ يوم</title>
+<style>
+/* عمود واحد للموبايل: النهاردة، التمرين، السجل، النصايح */
+:root{--bg:#eef4f2;--card:#fff;--fg:#12302b;--mut:#54706a;--line:#cfdedA;--line:#cfdeda;--acc:#0b7a66;--on:#fff;--warn:#a85b12;--soft:#dcece7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a18;--card:#142623;--fg:#e4f1ed;--mut:#93b0a9;--line:#274440;--acc:#4cc9ae;--on:#06201a;--warn:#f0a95a;--soft:#1d3833;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1a18;--card:#142623;--fg:#e4f1ed;--mut:#93b0a9;--line:#274440;--acc:#4cc9ae;--on:#06201a;--warn:#f0a95a;--soft:#1d3833;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);margin:0;font:16px/1.7 Tahoma,sans-serif}
+.wrap{direction:rtl;max-width:480px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+h1,h2,p{margin:0}h1{font-size:1.5rem;font-weight:800}h2{font-size:1.1rem;font-weight:800}
+.mut{color:var(--mut);font-size:.9rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-weight:600}
+button.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button.urge{border:2px solid var(--warn);color:var(--warn);font-weight:800;font-size:1.05rem;padding:14px}
+button[aria-pressed="true"]{background:var(--soft);border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{padding:8px 2px}nav button[aria-selected="true"]{background:var(--acc);color:var(--on)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big{font-size:3.4rem;font-weight:800;line-height:1.1;color:var(--acc)}
+.bar{height:10px;background:var(--soft);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+label.ex{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px;cursor:pointer}
+label.ex input{width:22px;height:22px;margin-top:4px;accent-color:var(--acc);flex:none}
+label.ex span{min-width:0}label.ex small{display:block;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.grid button{padding:0;aspect-ratio:1;font-size:.7rem;border-radius:6px;min-width:0}
+.grid .ok{background:var(--acc);color:var(--on)}.grid .slip{background:var(--warn);color:var(--bg)}
+.grid .now{outline:2px solid var(--fg)}.grid button:disabled{opacity:.4;cursor:default}
+ul{margin:0;padding-inline-start:20px}
+textarea,input[type=date]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.timer{font-size:2.6rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>تحدي ٩٠ يوم</h1><p class="mut">يوم بيوم. لو وقعت، تكمل من مكانك.</p></header>
+<button class="urge" id="urgeBtn">حاسس بالرغبة دلوقتي؟ دوس هنا</button>
+<section id="urge" hidden>
+  <h2>١٠ دقايق بس</h2>
+  <p>الرغبة زي الموجة: بتعلى وبعدين بتهدى. مش لازم تحاربها، عدّي الوقت.</p>
+  <div class="timer" id="clock">10:00</div>
+  <ul>
+    <li>سيب الموبايل وقوم من الأوضة فورًا.</li>
+    <li>خد نفس: شهيق ٤ ثواني، وزفير ٦ ثواني، ١٠ مرات.</li>
+    <li>اغسل وشك أو اتوضى.</li>
+    <li>اتمشى، أو اعمل ٢٠ سكوات.</li>
+    <li>اقعد مع حد من البيت أو كلم صاحبك.</li>
+  </ul>
+  <button id="closeUrge">عدّت، الحمد لله</button>
+</section>
+<nav role="tablist" id="nav"></nav>
+<main id="view" style="display:grid;gap:14px;min-width:0"></main>
+</div>
+<script>
+const KEY='tahaddi90';
+const fresh=()=>({start:today(),days:{},ex:{}});
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const num=s=>Date.parse(s+'T00:00:00Z')/864e5;
+const valid=s=>s&&/^\d{4}-\d\d-\d\d$/.test(s.start)&&s.days&&s.ex;
+let S=fresh(),canSave=true,tab=0,sel=null;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(valid(v))S=v}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canSave=false}}
+save();
+const cur=()=>Math.max(1,Math.min(90,num(today())-num(S.start)+1));
+function stats(){let ok=0,run=0,best=0;for(let d=1;d<=cur();d++){const v=S.days[d];if(v==='ok'){ok++;run++;best=Math.max(best,run)}else if(v==='slip'||d<cur())run=0}return{ok,run,best}}
+
+// [اسم, شرح, شهر١, شهر٢, شهر٣]
+const E={
+sq:['سكوات','ضهرك مفرود وانزل كأنك هتقعد على كرسي','3 × 10','3 × 15','4 × 18'],
+lu:['لانجز (طعنات)','لكل رجل، والركبة ما تخبطش في الأرض','2 × 8','3 × 10','3 × 14'],
+br:['رفع الحوض','نايم على ضهرك، ارفع واعصر المؤخرة','3 × 10','3 × 15','4 × 18'],
+ca:['رفع السمانة','اقف على أطراف صوابعك وانزل ببطء','2 × 15','3 × 20','4 × 20'],
+ws:['قعدة الحيطة','ضهرك على الحيطة وركبك مثنية','3 × 20 ثانية','3 × 30 ثانية','3 × 45 ثانية'],
+pu:['ضغط','شهر ١ على الركب أو على الحيطة','3 × 6','3 × 10','4 × 12'],
+dip:['ترايسبس على كرسي','كرسي ثابت ما بيتزحلقش','2 × 6','3 × 10','3 × 12'],
+sup:['سوبرمان','نايم على بطنك وارفع إيديك ورجليك','2 × 8','3 × 10','3 × 14'],
+pl:['بلانك','جسمك خط مستقيم وبطنك مشدودة','3 × 20 ثانية','3 × 35 ثانية','3 × 50 ثانية'],
+cr:['كرانش بطن','ما تشدش رقبتك','2 × 10','3 × 15','3 × 20'],
+mc:['تسلق الجبل','وانت في وضع الضغط بدّل رجليك','2 × 20 ثانية','3 × 30 ثانية','4 × 30 ثانية'],
+jj:['جامبنج جاك','لو ركبك بتوجعك، افتح رجل رجل من غير نط','3 × 20 ثانية','3 × 40 ثانية','4 × 45 ثانية'],
+wk:['مشي سريع','في الشارع أو في مكانك','15 دقيقة','25 دقيقة','35 دقيقة'],
+st:['إطالات','كل وضع 30 ثانية: رجل قدام وورا، ضهر، كتف','8 دقايق','10 دقايق','10 دقايق']};
+Object.assign(E,{
+wu:['تسخين','مشي وبعدين جري خفيف وتحريك المفاصل','10 دقايق','10 دقايق','10 دقايق'],
+sp:['جري سريع ٢٠ متر','أرض مستوية وكوتشي، وارتاح دقيقة لدقيقتين بين كل مرة. شهر ١ بـ٧٠–٨٠٪ من سرعتك','4 مرات','6 مرات','8 مرات'],
+hk:['رفع الركبة بسرعة','ضهرك مفرود وحرك دراعك مع رجلك','3 × 15 ثانية','3 × 20 ثانية','4 × 20 ثانية'],
+bj:['وثب طويل لقدّام','انزل على رجلك بهدوء وركبك مثنية','2 × 5','3 × 5','3 × 8'],
+js:['سكوات بنطة','انزل بنعومة، ولو ركبك وجعتك وقّف','2 × 6','3 × 8','3 × 10']});
+const W=[['سرعة',['wu','sp','hk','bj','st']],['صدر ودراع وضهر وبطن',['pu','dip','sup','pl','cr','st']],['رجل ومؤخرة',['sq','br','lu','ca','st']],['راحة نشطة',['wk','st']],['سرعة وانفجار',['wu','sp','hk','js','st']],['الجسم كله',['jj','sq','pu','sup','mc','pl','st']],['راحة',['st']]];
+
+const $=id=>document.getElementById(id);
+function dayView(){
+  const d=cur(),s=stats(),v=S.days[d],left=num(S.start)>num(today());
+  return `<section><div><span class="mut">اليوم</span><div class="big">${d}<span class="mut"> من 90</span></div></div>
+  <div class="bar"><i style="width:${s.ok/90*100}%"></i></div>
+  <div class="two"><p><b>${s.run}</b> يوم ورا بعض</p><p><b>${s.ok}</b> يوم نضيف إجمالي</p><p class="mut">أحسن سلسلة: ${s.best}</p></div></section>
+  <section><h2>النهاردة عدّى إزاي؟</h2><p class="mut">سجّل آخر اليوم.</p>
+  <div class="two"><button data-mark="ok" aria-pressed="${v==='ok'}" ${left?'disabled':''}>يوم نضيف</button><button data-mark="slip" aria-pressed="${v==='slip'}" ${left?'disabled':''}>حصلت انتكاسة</button></div>
+  ${v==='slip'?'<p>ولا يهمك. الأيام اللي فاتت لسه محسوبة. فكّر: كنت فين، والساعة كام، وحاسس بإيه؟ وغيّر حاجة واحدة بكرة.</p>':''}
+  ${v==='ok'?'<p>برافو عليك. نام بدري وكمّل بكرة.</p>':''}</section>
+  ${s.ok>=90?'<section><h2>خلّصت التحدي، ألف مبروك!</h2></section>':''}`;
+}
+function exView(){
+  const d=sel||cur(),m=d<=30?0:d<=60?1:2,[name,list]=W[(d-1)%7],done=S.ex[d]||[];
+  return `<section><div class="two"><button data-go="${d-1}" ${d<=1?'disabled':''}>اليوم اللي قبله</button><button data-go="${d+1}" ${d>=90?'disabled':''}>اليوم اللي بعده</button></div>
+  <h2>يوم ${d}: ${name}</h2><p class="mut">الشهر ${['الأول: تأسيس','التاني: تقوية','التالت: شد'][m]}. سخّن ٥ دقايق الأول، وارتاح دقيقة بين المجموعات. (المجموعات × العدات)</p>
+  ${list.map(k=>`<label class="ex"><input type="checkbox" id="x-${k}" data-ex="${k}" ${done.includes(k)?'checked':''}><span><b>${E[k][0]}</b>: <bdi>${E[k][2+m]}</bdi><small>${E[k][1]}</small></span></label>`).join('')}
+  <p>${list.every(k=>done.includes(k))?'تمرين اليوم خلص. عاش!':'خلصت '+list.filter(k=>done.includes(k)).length+' من '+list.length}</p>
+  <p class="mut">لو حسيت بألم حاد أو دوخة أو ضيق نفس، وقّف. ولو عندك مشكلة صحية أو إصابة، اسأل دكتور قبل ما تبدأ.</p></section>`;
+}
+function logView(){
+  let g='';for(let d=1;d<=90;d++)g+=`<button class="${S.days[d]||''} ${d===cur()?'now':''}" data-cell="${d}" ${d>cur()?'disabled':''} aria-label="يوم ${d} ${S.days[d]==='ok'?'نضيف':S.days[d]==='slip'?'انتكاسة':'مش متسجل'}">${d}</button>`;
+  return `<section><h2>سجل الـ٩٠ يوم</h2><p class="mut">دوس على أي يوم فات عشان تغيّره: نضيف، ثم انتكاسة، ثم فاضي.</p><div class="grid">${g}</div></section>
+  <section><h2>تاريخ البداية</h2><input type="date" id="start" value="${S.start}" max="${today()}"></section>
+  <section><h2>نسخة احتياطية</h2><p class="mut">سجلك محفوظ على المتصفح ده بس. انسخ الكود واحتفظ بيه، أو الصق كود قديم ودوس استرجاع.</p>
+  <textarea id="code" rows="3" dir="ltr"></textarea><div class="two"><button id="copy">انسخ الكود</button><button id="restore">استرجاع</button></div><p id="msg" role="status"></p></section>`;
+}
+function tipsView(){
+  return `<section><h2>اقفل الباب قبل ما الرغبة تيجي</h2><ul><li>الموبايل يتشحن بره أوضة النوم.</li><li>فعّل فلتر المحتوى على الموبايل والراوتر.</li><li>الغي متابعة أي حسابات بتثيرك.</li><li>ما تقعدش في السرير وانت صاحي.</li></ul></section>
+  <section><h2>اعرف مواعيد ضعفك</h2><p>غالبًا بتيجي مع الزهق أو السهر أو التوتر أو الوحدة. جهّز لكل وقت منهم حاجة تعملها: رياضة، قراية، خروج، هواية.</p></section>
+  <section><h2>جسمك محتاج</h2><ul><li>نوم ٧ لـ٩ ساعات.</li><li>مية على مدار اليوم.</li><li>أكل منتظم فيه بروتين وخضار.</li></ul></section>
+  <section><h2>لو الموضوع تقيل عليك</h2><p>لو حاسس إنك مش قادر تتحكم خالص، أو الموضوع مأثر على دراستك أو شغلك أو نفسيتك، الكلام مع أخصائي نفسي خطوة قوية ومفيهاش أي عيب.</p></section>`;
+}
+const views=[['النهاردة',dayView],['التمرين',exView],['السجل',logView],['نصايح',tipsView]];
+function render(){
+  $('nav').innerHTML=views.map((v,i)=>`<button role="tab" aria-selected="${i===tab}" data-tab="${i}">${v[0]}</button>`).join('');
+  $('view').innerHTML=views[tab][1]()+(canSave?'':'<p class="mut">المتصفح مانع الحفظ، فالسجل هيضيع لما تقفل الصفحة.</p>');
+}
+let end=0,iv=0;
+function tick(){const t=Math.max(0,Math.round((end-Date.now())/1000));$('clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');if(!t)clearInterval(iv)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+  if(b.id==='urgeBtn'){if($('urge').hidden){$('urge').hidden=false;end=Date.now()+6e5;clearInterval(iv);iv=setInterval(tick,500);tick()}return}
+  if(b.id==='closeUrge'){$('urge').hidden=true;clearInterval(iv);return}
+  if(b.id==='copy'){const t=$('code');t.value=JSON.stringify(S);const sel_=()=>{t.select();$('msg').textContent='الكود متحدد، انسخه بإيدك.'};
+    try{navigator.clipboard.writeText(t.value).then(()=>$('msg').textContent='اتنسخ',sel_)}catch(x){sel_()}return}
+  if(b.id==='restore'){try{const v=JSON.parse($('code').value);if(!valid(v))throw 0;S=v;save();render();$('msg').textContent='السجل رجع'}catch(x){$('msg').textContent='الكود مش صحيح. الصق الكود كامل زي ما نسخته.'}return}
+  if(a.tab){tab=+a.tab;sel=null}
+  else if(a.mark){S.days[cur()]=a.mark;save()}
+  else if(a.go){sel=+a.go}
+  else if(a.cell){const d=a.cell,v=S.days[d];if(!v)S.days[d]='ok';else if(v==='ok')S.days[d]='slip';else delete S.days[d];save()}
+  else return;
+  render();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ex){const d=sel||cur(),s=new Set(S.ex[d]||[]);t.checked?s.add(t.dataset.ex):s.delete(t.dataset.ex);S.ex[d]=[...s];save();render()}
+  if(t.id==='start'&&t.value&&t.value<=today()){S.start=t.value;sel=null;save();render()}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab===0)render()});
+render();
+</script>
+
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
